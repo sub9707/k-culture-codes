@@ -1,11 +1,10 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
-// 비밀번호/세션 처리는 Web Crypto(crypto.subtle)만 사용한다. Node.js(라즈베리파이)와
-// Cloudflare Workers에서 동일하게 동작시키기 위함이며, Node 전용 `crypto` 모듈이나
-// bcrypt 네이티브 바인딩은 쓰지 않는다.
+// Node(라즈베리파이)와 Cloudflare Workers에서 같은 코드가 돌아야하기에
+// 비밀번호·세션 관련 암호화는 전부 Web Crypto(crypto.subtle)로만 처리함.
 
-/** Cloudflare Workers의 Web Crypto PBKDF2 반복 횟수 상한이 100,000이라 그대로 쓴다. */
+// Workers의 Web Crypto는 PBKDF2 반복 상한이 10만 회.
 const PBKDF2_ITERATIONS = 100_000;
 const SESSION_COOKIE_MAX_AGE = 60 * 60 * 24 * 7; // 7일
 
@@ -30,6 +29,8 @@ function fromHex(hex: string): Uint8Array {
   return bytes;
 }
 
+// 동등 비교(===)시 앞에서부터 비교하며 다른 지점을 찾고 멈추는데,
+// 이는 타이밍을 활용한 공격에 취약할 수 있기에 전체 비교 후 리턴하는 함수를 활용한다. 
 function timingSafeEqual(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   let result = 0;
@@ -88,22 +89,14 @@ async function pbkdf2(password: string, salt: Uint8Array): Promise<ArrayBuffer> 
   );
 }
 
-/**
- * 비밀번호를 PBKDF2-SHA256으로 해싱한다.
- * @param password 평문 비밀번호
- * @returns `salt:hash` hex 문자열 (D1 `admins.password_hash`에 그대로 저장)
- */
+/** 반환한 `salt:hash`(hex) 문자열을 그대로 `admins.password_hash`에 저장. */
 export async function hashPassword(password: string): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const hash = await pbkdf2(password, salt);
   return `${toHex(salt)}:${toHex(hash)}`;
 }
 
-/**
- * 평문 비밀번호가 저장된 해시와 일치하는지 timing-safe 비교한다.
- * @param password 평문 비밀번호
- * @param stored `hashPassword`가 만든 `salt:hash` hex 문자열
- */
+/** `stored`는 `hashPassword`가 만든 `salt:hash` hex 문자열. 비교는 timing-safe. */
 export async function verifyPassword(
   password: string,
   stored: string,
@@ -126,11 +119,8 @@ async function hmacKey(secret: string) {
 }
 
 /**
- * HMAC-SHA256으로 서명한 세션 토큰을 만든다.
- * @param payload 세션에 담을 사용자 정보 (`exp`는 자동 계산)
- * @param secret 서명 키 (`ADMIN_SESSION_SECRET`)
- * @param maxAgeSeconds 만료까지 남은 시간(초), 기본 7일
- * @returns `payloadBase64Url.signatureBase64Url` 형태의 토큰
+ * `exp`는 `maxAgeSeconds`(기본 7일)로 자동 계산.
+ * 토큰 형태는 `payloadB64.signatureB64` (둘 다 base64url).
  */
 export async function createSessionToken(
   payload: Omit<SessionPayload, "exp">,
@@ -151,12 +141,7 @@ export async function createSessionToken(
   return `${payloadB64}.${base64UrlEncode(signature)}`;
 }
 
-/**
- * 세션 토큰의 서명과 만료 시각을 검증한다.
- * @param token `createSessionToken`이 만든 토큰
- * @param secret 서명 키 (`ADMIN_SESSION_SECRET`)
- * @returns 유효하면 payload, 아니면 `null`
- */
+/** 서명과 `exp`를 확인. 유효하면 payload, 아니면 `null`. */
 export async function verifySessionToken(
   token: string,
   secret: string,
@@ -185,11 +170,7 @@ export async function verifySessionToken(
 export const SESSION_COOKIE_NAME = "admin_session";
 export { SESSION_COOKIE_MAX_AGE };
 
-/**
- * 현재 요청 쿠키에서 admin 세션을 읽어 검증한다.
- * 전역 미들웨어 게이트가 없으므로 보호된 페이지/라우트에서 직접 호출한다.
- * @returns 유효한 세션, 아니면 `null`
- */
+/** 전역 게이트가 없어 보호 페이지/라우트에서 직접 호출. 없거나 만료면 `null`. */
 export async function getAdminSession(): Promise<SessionPayload | null> {
   const secret = process.env.ADMIN_SESSION_SECRET;
   if (!secret) return null;
@@ -201,10 +182,7 @@ export async function getAdminSession(): Promise<SessionPayload | null> {
   return verifySessionToken(token, secret);
 }
 
-/**
- * `/api/admin/*` 라우트 핸들러용 세션 가드.
- * @returns 유효한 세션, 또는 그대로 반환하면 되는 401 `NextResponse`
- */
+/** 라우트 핸들러용 가드. 미인증이면 그대로 반환하면 되는 401 `NextResponse`. */
 export async function requireAdmin(): Promise<SessionPayload | NextResponse> {
   const session = await getAdminSession();
   if (!session) {

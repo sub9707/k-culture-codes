@@ -1,95 +1,59 @@
-# 파주 K-컬처 페스티벌 — 핵심 코드 발췌
+# 파주 K-컬처 페스티벌 핵심 코드
 
-공공 축제 홈페이지 + 비개발자용 관리자 패널. Next.js 16 App Router 기반이며,
-**운영 인스턴스(Cloudflare Workers, OpenNext 어댑터)와 개발·검수용 인스턴스
-(라즈베리파이, Node.js + PM2)에서 같은 코드가 그대로 돌아야 한다**는 제약이 설계
-전반을 규정했다. 이 레포는 그 제약과 직접 맞닿은 서버·인프라 코드만 추린 것이다.
+2026년 9월 12일에 열리는 파주 K-컬처 페스티벌 공식 홈페이지입니다. 축제 안내 페이지와, 공공기관 담당자가 공지·콘텐츠를 관리하는 관리자 페이지로 이뤄져 있습니다. Next.js 16으로 제작하였습니다.
 
-## 이 레포에 대해
+## 레포 설명
 
-- 원본은 조직 소유 비공개 레포다. 포트폴리오로서 읽을 가치가 있다고 판단한 파일만 경로를 유지한 채 옮겼다.
-- 페이지·컴포넌트·스타일·정적 데이터 등 UI 계층은 제외했다. 런타임 제약, 인증, 데이터 접근, 콘텐츠 보안에 관한 파일만 남겼다.
-- 로직은 원본 그대로이며, IDE 호버 힌트로 바로 읽히도록 주석만 함수 요약 + 파라미터 수준으로 정리했다.
-- 빌드용이 아니다.
+- **원본은 진행 중인 외주 프로젝트라 조직(Organization) 계정에 private으로 있습니다.** 따라서 핵심 로직 코드만 골라 같은 경로 구조로 해당 레포에 옮겨 두었습니다.
+- 화면(페이지·컴포넌트·CSS·정적 데이터)은 제외하고 두 배포 환경에 맞춘 사항들, 로그인, 데이터 읽기·쓰기, 보안 처리 쪽 파일만 남겼습니다.
+- 코드는 원본 그대로이며, 주석만 읽기 쉽게 다듬었습니다.
 
 ## 기술 스택
 
-- Next.js 16.3 (App Router, Server Components, Route Handlers), React 19
-- 배포: `@opennextjs/cloudflare` → Cloudflare Workers / `next start` → 라즈베리파이(PM2)
-- 데이터: Cloudflare D1 (REST API), Supabase Storage (미디어)
-- 인증: 직접 구현한 HMAC 서명 세션 쿠키 (외부 auth 라이브러리 없음)
-- 통계: GA4 Data API (서비스 계정 JWT 직접 서명)
+- Next.js 16.3 (App Router, 서버 컴포넌트, Route Handler), React 19
+- 배포: 클라우드는 `@opennextjs/cloudflare`로 Cloudflare Workers, 검수용은 라즈베리파이에서 `next start` + PM2
+- 데이터: Cloudflare D1(SQLite), 이미지·첨부는 Supabase Storage
+- admin 로그인: 외부 라이브러리 없이 직접 만든 서명된 세션 쿠키
 
 ---
 
-## 코드 구성
+### 1. 같은 코드를 개발 환경 두 곳(PM2, Cloudflare Workers) 동시에 동작하도록 목표를 잡았습니다.
 
-### 1. 두 런타임에서 같은 코드로
+운영용 클라우드(Cloudflare Workers)와 검수용 라즈베리파이(Node.js)에 **똑같은 코드**를 올려서 돌립니다.
+두 곳 다 되는 기능만 써야했기에, 한쪽에서만 동작하는 라이브러리(예: `bcrypt`) 대신
+브라우저에도 들어 있는 표준 암호화 기능(Web Crypto)으로 구현했습니다.
 
-두 실행 환경의 공통 분모는 Web 표준 API뿐이다. Node 전용 모듈(`node:crypto`),
-네이티브 바인딩(bcrypt, D1 Workers 바인딩), 런타임 종속 라이브러리를 쓰면 한쪽이
-깨진다. 그래서 암호화가 필요한 지점은 전부 `crypto.subtle`(Web Crypto)만으로 직접 구현했다.
-
-| 파일 | 내용 |
+| 파일 | 용도 |
 | --- | --- |
-| [`src/lib/auth.ts`](src/lib/auth.ts) | PBKDF2 비밀번호 해싱, HMAC-SHA256 서명 세션 토큰, 상수 시간 비교. 느린 PBKDF2는 로그인 시 1회, 매 요청 세션 검증은 HMAC 확인으로 분리. |
-| [`src/lib/ga4.ts`](src/lib/ga4.ts) | GA4 Data API용 서비스 계정 JWT(RS256)를 `crypto.subtle`로 직접 서명. `jsonwebtoken`·`google-auth-library` 미사용. GA4가 방문자 0인 날 행을 생략하는 문제를 KST 날짜 목록으로 메워 그래프 공백을 없앰. |
-| [`src/instrumentation.ts`](src/instrumentation.ts) | Node 런타임에서 IPv4 우선 조회를 강제해 D1 REST 호출이 IPv6 경로에서 멈추는 현상을 방지. |
+| [`src/lib/auth.ts`](src/lib/auth.ts) | 비밀번호 해싱(PBKDF2), 세션 토큰 서명·검증(HMAC), 타이밍 공격을 막는 문자열 비교. 무거운 해싱은 로그인할 때 한 번만 하고, 매 요청 검증은 가벼운 서명 확인으로 끝냄 |
 
-### 2. 전역 게이트 없는 인증
+### 2. 로그인 검사를 페이지마다 수행
 
-Next.js 16에서 proxy(구 middleware)가 Node.js 런타임에서만 동작하도록 바뀌었는데
-`@opennextjs/cloudflare`가 이를 아직 지원하지 않아, 전역 게이트를 두면 보호 경로
-요청마다 500이 났다. 전역 게이트를 포기하고 각 진입점에서 세션 검사를 직접 호출한다.
-새 보호 라우트를 추가할 때마다 호출을 빠뜨리지 않아야 하는 부담은 감수했다.
+한 곳에서 로그인 여부를 몰아서 걸러내는 파일이 `proxy.ts`(구 `middleware.ts`)입니다.
+그러나 Next.js 16에서 `proxy.ts`가 Node.js 런타임에서만 돌도록 바뀌었고, 현재 배포 어댑터
+(`@opennextjs/cloudflare`)가 아직 이를 지원하지 않아 보호된 경로마다 에러가 났습니다.
+그래서 `proxy.ts` 방식을 포기하고(Vercel docs에서도 middleware나 proxy에서 인증 게이트로 활용하는 것을 지양하라는 권고지침이 있습니다), 로그인이 필요한 진입점에서 세션 검사를 직접 호출했습니다.
+새 페이지를 추가할 때 검사를 빠뜨리지 않도록 신경써야 하는 단점이 있습니다.
 
-| 파일 | 내용 |
+| 파일 | 하는 일 |
 | --- | --- |
-| [`src/app/admin/(protected)/layout.tsx`](src/app/admin/(protected)/layout.tsx) | 보호 페이지 레이아웃에서 `getAdminSession()` 호출, 실패 시 로그인으로 리다이렉트. |
-| [`src/app/api/admin/auth/login/route.ts`](src/app/api/admin/auth/login/route.ts) | 로그인 라우트. D1 조회는 `noStore`, 비밀번호 검증 후 HMAC 세션 토큰 발급, `x-forwarded-proto` 기반 `secure` 쿠키 판단. |
-| `requireAdmin()` (in [`src/lib/auth.ts`](src/lib/auth.ts)) | API 라우트용 가드. 미인증 시 그대로 반환 가능한 401 `NextResponse`를 돌려줌. |
+| [`src/app/admin/(protected)/layout.tsx`](src/app/admin/(protected)/layout.tsx) | 관리자 페이지 공통 레이아웃에서 세션을 확인하고, 없으면 로그인 화면으로 보낸다. |
+| [`src/app/api/admin/auth/login/route.ts`](src/app/api/admin/auth/login/route.ts) | 로그인 처리. 비밀번호를 확인하고 세션 토큰을 만들어 `httpOnly` 쿠키로 심는다. |
+| `requireAdmin()` (in [`src/lib/auth.ts`](src/lib/auth.ts)) | API용 로그인 가드. 로그인 안 됐으면 그대로 돌려보내면 되는 401 응답을 반환한다. |
 
-### 3. D1 REST 접근과 이중 인스턴스 캐시
 
-D1을 네이티브 바인딩이 아니라 REST API로 호출한다(두 호스트 동일 동작). 두 인스턴스는
-완전히 독립적이라 한쪽의 `revalidatePath`가 다른 쪽 캐시를 지우지 못한다. 그래서 조회는
-Next fetch 캐시에 시간 기반 재검증(60초)을 얹고, 캐시되면 안 되는 쿼리만 `noStore`로 뺀다.
+### 3. 저장 전 공지 본문 정제
 
-| 파일 | 내용 |
+공지 글은 관리자가 WYSIWYG 에디터를 통해 서식 있는 HTML로 쓰고, 방문자 화면에는 그 HTML이 그대로 그려집니다.
+관리자만 쓰는 에디터라도 다른 곳에서 복사해 붙이면 악성 스크립트나 추적용 이미지가
+섞일 수 있고, 글을 보는 모든 방문자 브라우저에서 실행될 위험이 있습니다.
+따라서 저장 시점에 허용한 태그, 속성만 남기고 나머지는 전부 지우게 정제하는 과정을 추가했습니다.
+
+| 파일 | 하는 일 |
 | --- | --- |
-| [`src/lib/d1.ts`](src/lib/d1.ts) | REST 래퍼. 타임아웃(`AbortSignal.timeout`), `noStore`/시간 재검증 분기, 에러 정규화. |
-| [`src/lib/notices.ts`](src/lib/notices.ts) | 조회 실패·환경변수 누락 시 빈 배열/`null`로 안전 폴백해 렌더가 죽지 않게 함. POST 쿼리는 Next의 GET 메모이제이션이 안 걸려 `React.cache()`로 `generateMetadata`↔페이지 중복 호출 제거. |
+| [`src/lib/sanitize.ts`](src/lib/sanitize.ts) | 허용 태그, 속성, 스타일 목록을 정해 그 외에는 제거. 링크는 `http`/`https`/`mailto`만 허용(`javascript:` 차단), 이미지는 해당 저장소 주소일 때만 통과. |
+| [`src/app/api/admin/notices/route.ts`](src/app/api/admin/notices/route.ts) | 공지 저장 시 본문을 청소해 넣고, 공개 페이지와 관리자 목록 캐시를 갱신한다. |
 
-### 4. 콘텐츠 정제 (저장형 XSS)
-
-공지 본문은 공개 페이지에서 `dangerouslySetInnerHTML`로 렌더링되므로 저장 시점에
-정제가 끝나 있어야 한다. 관리자만 쓰는 에디터라도, 외부에서 붙여넣은 스크립트나 추적
-픽셀이 섞이면 전체 방문자에게 실행된다. 신뢰 주체(관리자)가 아니라 노출 대상(전체
-방문자) 기준으로 화이트리스트를 잡았다.
-
-| 파일 | 내용 |
-| --- | --- |
-| [`src/lib/sanitize.ts`](src/lib/sanitize.ts) | 태그·속성·인라인 스타일 화이트리스트, 허용 스킴을 http/https/mailto로 제한(`javascript:` 차단), `img` src는 자사 Supabase Storage 경로만 `exclusiveFilter`로 통과. |
-| [`src/app/api/admin/notices/route.ts`](src/app/api/admin/notices/route.ts) | 쓰기 시 `sanitizeNoticeContent()` 적용, `RETURNING`으로 삽입 행 회수, 공개/관리자 경로 양쪽 `revalidatePath`. |
-| [`src/lib/supabase.ts`](src/lib/supabase.ts) | 서비스 롤 키 서버 전용. 위 `img` src 허용 판정의 기준이 되는 버킷 경로 규칙과, 공개 URL ↔ 버킷 경로 역변환(첨부 정리용). |
-
-지원 파일: [`src/constants/media.ts`](src/constants/media.ts) (크기·개수·확장자 제한), [`src/types/notice.ts`](src/types/notice.ts) (도메인 타입).
+지원 파일: [`src/constants/media.ts`](src/constants/media.ts) (이미지·첨부 용량과 개수, 허용 확장자), [`src/types/notice.ts`](src/types/notice.ts) (공지 데이터 타입).
 
 ---
-
-## 직접 구현한 것 / 쓰지 않은 것
-
-| 쓰지 않음 | 대체 |
-| --- | --- |
-| bcrypt (네이티브 바인딩) | Web Crypto PBKDF2 |
-| `node:crypto` | Web Crypto HMAC / RSASSA-PKCS1-v1_5 |
-| `jsonwebtoken`, `google-auth-library` | `crypto.subtle`로 JWT 직접 서명 |
-| D1 Workers 바인딩 | D1 REST API |
-| next-auth 등 auth 라이브러리 | HMAC 서명 세션 쿠키 직접 구현 |
-| proxy.ts 전역 게이트 | 진입점별 세션 검사 직접 호출 |
-
-## 알려진 한계
-
-- 본문에 인라인 삽입된 이미지는 공지 삭제·수정 시 Storage에서 회수되지 않는다(첨부파일은 회수됨).
-- JS의 문자 단위 XOR 비교는 엔진 레벨에서 완전한 상수 시간을 보장하진 않는다 — 통상적 최선 수준.
-- 전역 게이트가 없어 새 보호 라우트마다 세션 검사 호출을 수동으로 추가해야 한다.

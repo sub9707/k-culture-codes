@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
 import { getAdminSession } from "@/lib/auth";
 
-// 전역 미들웨어 게이트가 없으므로, 보호 페이지의 세션 검사를 이 레이아웃에서 직접 한다.
+// 전역 게이트가 없어서 보호 페이지 세션 검사는 이 레이아웃에서 직접 함.
 export default async function AdminProtectedLayout({
   children,
 }: LayoutProps<"/admin">) {

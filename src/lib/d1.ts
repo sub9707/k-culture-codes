@@ -25,24 +25,21 @@ function getConfig() {
 
   if (!accountId || !databaseId || !apiToken) {
     throw new Error(
-      "D1 환경변수가 설정되지 않았습니다: CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_D1_DATABASE_ID, CLOUDFLARE_API_TOKEN",
+      "D1 env 누락: CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_D1_DATABASE_ID / CLOUDFLARE_API_TOKEN",
     );
   }
 
   return { accountId, databaseId, apiToken };
 }
 
-// Cloudflare와 라즈베리파이는 독립된 두 인스턴스라, 한쪽의 revalidatePath가 다른 쪽 캐시를
-// 지우지 못한다. 조회에 시간 기반 재검증을 얹어 stale 캐시가 한쪽에 영구 고착되는 걸 막는다.
+// 두 인스턴스가 독립이라 한쪽 revalidatePath가 다른 쪽 캐시를 못 지운다.
+// 따라서 60초 뒤에 자동만료를 시킨 후 최신화하여 이전 캐시가 한쪽에 눌러앉는 걸 막음.
 const READ_REVALIDATE_SECONDS = 60;
 
 /**
- * Cloudflare D1에 REST API로 SQL을 실행한다 (Workers 네이티브 바인딩 대신 — Node 환경 어디서든 동작).
- * @param sql - 플레이스홀더(`?`) 포함 SQL. INSERT/UPDATE는 `RETURNING`으로 결과 행을 받는다.
- * @param params - 플레이스홀더 바인딩 값
- * @param options.noStore - 캐시 없이 항상 최신 실행 (쓰기 쿼리·로그인 조회 등). 미지정 시 60초 재검증.
- * @returns 결과 행 배열 (없으면 빈 배열)
- * @throws 환경변수 누락 / 요청 타임아웃 / D1 오류 응답
+ * D1에 REST로 SQL 실행. `?` 플레이스홀더, INSERT/UPDATE는 `RETURNING`으로 행을 받음.
+ * `noStore`면 캐시 없이, 아니면 60초 재검증. 결과 행 배열(없으면 `[]`).
+ * env 누락·타임아웃·D1 오류면 throw.
  */
 export async function d1Query<T = Record<string, unknown>>(
   sql: string,
@@ -70,9 +67,7 @@ export async function d1Query<T = Record<string, unknown>>(
     );
   } catch (error) {
     if (error instanceof Error && error.name === "TimeoutError") {
-      throw new Error(
-        `D1 요청이 ${REQUEST_TIMEOUT_MS / 1000}초 안에 응답하지 않았습니다 (네트워크 확인 필요).`,
-      );
+      throw new Error(`D1 요청 타임아웃 (${REQUEST_TIMEOUT_MS / 1000}s)`);
     }
     throw error;
   }
