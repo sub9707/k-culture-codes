@@ -1,0 +1,472 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "SchoolSafetyWave";
+  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2402_keris@1.0/TTHakgyoansimMulgyeolR.woff2")
+    format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "SchoolSafetyWave";
+  src: url("https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2402_keris@1.0/TTHakgyoansimMulgyeolB.woff2")
+    format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "KyoboHandwriting2025lyb";
+  src: url("/fonts/KyoboHandwriting2025lyb.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  --radius: 0.625rem;
+
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.985 0 0);
+
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+
+  /* Brand palette (파주k-컬처페스티벌 아이덴티티) — fixed festival colors, reused
+     across marketing sections/pages. */
+  --brand-paper: #f8f2e6;
+  --brand-paper-deep: #e8dcc1;
+  --brand-ink: #211b12;
+  --brand-ink-soft: #5b5340;
+  --brand-indigo: #1f2c64;
+  --brand-indigo-deep: #141b43;
+  --brand-vermillion: #c43a2c;
+  --brand-vermillion-deep: #992b20;
+  --brand-jade: #0e6f63;
+  --brand-jade-deep: #0a5049;
+  --brand-gold: #d6a23c;
+  --brand-indigo-mist: #c9cbe0;
+  --brand-purple: #3b2c74;
+  --brand-purple-deep: #241a4d;
+  --brand-cobalt: #394a9f;
+  --brand-cobalt-deep: #2c3a80;
+  --brand-tangerine: #e8792a;
+  --arch-radius: 190px;
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-brand-paper: var(--brand-paper);
+  --color-brand-paper-deep: var(--brand-paper-deep);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-ink-soft: var(--brand-ink-soft);
+  --color-brand-indigo: var(--brand-indigo);
+  --color-brand-indigo-deep: var(--brand-indigo-deep);
+  --color-brand-vermillion: var(--brand-vermillion);
+  --color-brand-vermillion-deep: var(--brand-vermillion-deep);
+  --color-brand-jade: var(--brand-jade);
+  --color-brand-jade-deep: var(--brand-jade-deep);
+  --color-brand-gold: var(--brand-gold);
+  --color-brand-indigo-mist: var(--brand-indigo-mist);
+  --color-brand-purple: var(--brand-purple);
+  --color-brand-purple-deep: var(--brand-purple-deep);
+  --color-brand-cobalt: var(--brand-cobalt);
+  --color-brand-cobalt-deep: var(--brand-cobalt-deep);
+  --color-brand-tangerine: var(--brand-tangerine);
+  --radius-arch: var(--arch-radius);
+
+  --font-display: var(--font-black-han-sans);
+  --font-heading: "SchoolSafetyWave", var(--font-black-han-sans);
+  --font-sans:
+    var(--font-pretendard), ui-sans-serif, system-ui, -apple-system,
+    sans-serif;
+  --font-mono: var(--font-geist-mono);
+  --font-handwriting: "KyoboHandwriting2025lyb", cursive;
+
+  /* Accessible type scale: festival site audience includes older visitors, so every step is bumped above the Tailwind default while staying within a normal reading range. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.375rem;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.625rem;
+  --text-lg: 1.1875rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.3125rem;
+  --text-xl--line-height: 1.875rem;
+  --text-2xl: 1.625rem;
+  --text-2xl--line-height: 2.125rem;
+  --text-3xl: 2rem;
+  --text-3xl--line-height: 2.375rem;
+
+  --animate-drop-down: drop-down 180ms ease-out;
+  --animate-bell-sway: bell-sway 4.5s linear infinite;
+  --animate-cloud-drift-1: cloud-drift-1 12s linear infinite;
+  --animate-cloud-drift-2: cloud-drift-2 12s linear infinite;
+
+  /* 히어로 섹션 로드 인트로 — 좌측 배경 이미지가 왼쪽에서, 우측 배경 이미지가
+     오른쪽에서 순차적으로 페이드인하고, 타이틀/버튼 등은 공용 hero-reveal을
+     요소별로 animation-delay만 다르게 줘서 순서대로 떠오르게 한다. */
+  --animate-hero-slide-left: hero-slide-in-left 800ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-hero-slide-right:
+    hero-slide-in-right 800ms cubic-bezier(0.16, 1, 0.3, 1) 650ms both;
+  --animate-hero-reveal: hero-reveal 600ms ease-out both;
+
+  @keyframes drop-down {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes hero-slide-in-left {
+    from {
+      opacity: 0;
+      transform: translateX(-48px);
+    }
+    to {
+      opacity: 0.5;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes hero-slide-in-right {
+    from {
+      opacity: 0;
+      transform: translateX(48px);
+    }
+    to {
+      opacity: 0.9;
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes hero-reveal {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* K 모형 종 장식 — 바람에 살랑이는 루프 (앵커: 종 위쪽, 감쇠 없이 등각 반복)
+     사인 곡선을 촘촘히 샘플링한 뒤 linear로 이어서 재생 — 3~5개 지점만 두고
+     ease-in-out을 쓰면 각 구간 경계(0/25/50/75/100%)마다 속도가 0으로 꺼졌다
+     다시 붙는 것처럼 보여 "잠깐 멈추는" 끊김이 생긴다. */
+  @keyframes bell-sway {
+    0% {
+      transform: rotate(0deg);
+    }
+    2.08% {
+      transform: rotate(0.78deg);
+    }
+    4.17% {
+      transform: rotate(1.55deg);
+    }
+    6.25% {
+      transform: rotate(2.3deg);
+    }
+    8.33% {
+      transform: rotate(3deg);
+    }
+    10.42% {
+      transform: rotate(3.65deg);
+    }
+    12.5% {
+      transform: rotate(4.24deg);
+    }
+    14.58% {
+      transform: rotate(4.76deg);
+    }
+    16.67% {
+      transform: rotate(5.2deg);
+    }
+    18.75% {
+      transform: rotate(5.54deg);
+    }
+    20.83% {
+      transform: rotate(5.8deg);
+    }
+    22.92% {
+      transform: rotate(5.95deg);
+    }
+    25% {
+      transform: rotate(6deg);
+    }
+    27.08% {
+      transform: rotate(5.95deg);
+    }
+    29.17% {
+      transform: rotate(5.8deg);
+    }
+    31.25% {
+      transform: rotate(5.54deg);
+    }
+    33.33% {
+      transform: rotate(5.2deg);
+    }
+    35.42% {
+      transform: rotate(4.76deg);
+    }
+    37.5% {
+      transform: rotate(4.24deg);
+    }
+    39.58% {
+      transform: rotate(3.65deg);
+    }
+    41.67% {
+      transform: rotate(3deg);
+    }
+    43.75% {
+      transform: rotate(2.3deg);
+    }
+    45.83% {
+      transform: rotate(1.55deg);
+    }
+    47.92% {
+      transform: rotate(0.78deg);
+    }
+    50% {
+      transform: rotate(0deg);
+    }
+    52.08% {
+      transform: rotate(-0.78deg);
+    }
+    54.17% {
+      transform: rotate(-1.55deg);
+    }
+    56.25% {
+      transform: rotate(-2.3deg);
+    }
+    58.33% {
+      transform: rotate(-3deg);
+    }
+    60.42% {
+      transform: rotate(-3.65deg);
+    }
+    62.5% {
+      transform: rotate(-4.24deg);
+    }
+    64.58% {
+      transform: rotate(-4.76deg);
+    }
+    66.67% {
+      transform: rotate(-5.2deg);
+    }
+    68.75% {
+      transform: rotate(-5.54deg);
+    }
+    70.83% {
+      transform: rotate(-5.8deg);
+    }
+    72.92% {
+      transform: rotate(-5.95deg);
+    }
+    75% {
+      transform: rotate(-6deg);
+    }
+    77.08% {
+      transform: rotate(-5.95deg);
+    }
+    79.17% {
+      transform: rotate(-5.8deg);
+    }
+    81.25% {
+      transform: rotate(-5.54deg);
+    }
+    83.33% {
+      transform: rotate(-5.2deg);
+    }
+    85.42% {
+      transform: rotate(-4.76deg);
+    }
+    87.5% {
+      transform: rotate(-4.24deg);
+    }
+    89.58% {
+      transform: rotate(-3.65deg);
+    }
+    91.67% {
+      transform: rotate(-3deg);
+    }
+    93.75% {
+      transform: rotate(-2.3deg);
+    }
+    95.83% {
+      transform: rotate(-1.55deg);
+    }
+    97.92% {
+      transform: rotate(-0.78deg);
+    }
+    100% {
+      transform: rotate(0deg);
+    }
+  }
+
+  /* K 모형 구름 — 한 방향으로 천천히 드리프트하다 패널 밖으로 완전히 나가면
+     반대쪽 밖에서 다시 들어옴. cqw는 구름 자신이 아니라 담긴 패널(container-type
+     이 걸린 부모) 너비 기준. 각 구름의 시작 left/width에 맞춰 "패널을 완전히
+     벗어나는 최소 거리 + 약간의 여유"만큼만 이동해서, 화면 밖에 머무는 구간이
+     길어져 마치 멈춘 것처럼 보이지 않도록 범위를 좁혔다. */
+  @keyframes cloud-drift-1 {
+    0% {
+      transform: translateX(-44cqw);
+    }
+    100% {
+      transform: translateX(92cqw);
+    }
+  }
+
+  @keyframes cloud-drift-2 {
+    0% {
+      transform: translateX(-100cqw);
+    }
+    100% {
+      transform: translateX(24cqw);
+    }
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* Tiptap 에디터 및 공지사항 렌더링 콘텐츠 공용 스타일 (Tailwind preflight가 지운 목록/제목 기본값 복원) */
+/* 히어로 타이틀 등 포스터 스타일 타이틀에 쓰는 골드 레이어 그림자 (브랜드 골드 토큰 기반) */
+.text-shadow-poster {
+  text-shadow:
+    1px 1px 0 var(--brand-gold),
+    2px 2px 0 var(--brand-gold),
+    3px 3px 0 var(--brand-gold),
+    4px 4px 0 var(--brand-gold);
+}
+
+.tiptap-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.tiptap-content h2 {
+  font-size: var(--text-xl);
+  line-height: var(--text-xl--line-height);
+  font-weight: 600;
+}
+
+.tiptap-content h3 {
+  font-size: var(--text-lg);
+  line-height: var(--text-lg--line-height);
+  font-weight: 600;
+}
+
+.tiptap-content ul {
+  list-style: disc;
+  padding-left: 1.5rem;
+}
+
+.tiptap-content ol {
+  list-style: decimal;
+  padding-left: 1.5rem;
+}
+
+.tiptap-content blockquote {
+  border-left: 2px solid var(--color-border);
+  padding-left: 1rem;
+  color: var(--color-muted-foreground);
+}
+
+.tiptap-content a {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.tiptap-content p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--color-muted-foreground);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+.tiptap-content [data-resize-handle] {
+  width: 10px;
+  height: 10px;
+  background: var(--color-primary);
+  border: 2px solid var(--color-background);
+  border-radius: 2px;
+  z-index: 10;
+}
+
+.tiptap-content [data-resize-handle="top-left"],
+.tiptap-content [data-resize-handle="bottom-right"] {
+  cursor: nwse-resize;
+}
+
+.tiptap-content [data-resize-handle="top-right"],
+.tiptap-content [data-resize-handle="bottom-left"] {
+  cursor: nesw-resize;
+}
+
+.tiptap-content [data-resize-state="true"] img {
+  outline: 1px dashed var(--color-primary);
+  outline-offset: 2px;
+}
