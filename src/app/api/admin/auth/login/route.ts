@@ -11,6 +11,7 @@ import { d1Query } from "@/lib/d1";
 
 type AdminRow = { id: number; username: string; password_hash: string };
 
+/** 로그인. 비밀번호 검증 후 HMAC 서명 세션 토큰을 발급해 httpOnly 쿠키로 심는다. */
 export async function POST(request: Request) {
   const secret = process.env.ADMIN_SESSION_SECRET;
   if (!secret) {

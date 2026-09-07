@@ -6,6 +6,7 @@ import { d1Query } from "@/lib/d1";
 import { parseAttachments } from "@/lib/notices";
 import { sanitizeNoticeContent } from "@/lib/sanitize";
 
+/** 공지 생성. 본문은 저장 전 `sanitizeNoticeContent`로 정제하고, 공개·관리자 경로를 함께 재검증한다. */
 export async function POST(request: Request) {
   const session = await requireAdmin();
   if (session instanceof NextResponse) return session;

@@ -3,10 +3,7 @@ const DATA_API_BASE = "https://analyticsdata.googleapis.com/v1beta";
 const SCOPE = "https://www.googleapis.com/auth/analytics.readonly";
 const REQUEST_TIMEOUT_MS = 10_000;
 
-/**
- * GA4의 기본 채널 그룹(sessionDefaultChannelGroup) 영문 값을 관리자 화면용
- * 한글 라벨 + 설명으로 바꾼다. 비개발자가 봐도 무슨 뜻인지 알 수 있도록 설명을 붙인다.
- */
+/** GA4 채널 그룹(sessionDefaultChannelGroup) 영문 값 → 비개발자용 한글 라벨·설명. */
 const CHANNEL_META_KO: Record<string, { label: string; description: string }> = {
   Direct: {
     label: "직접 유입",
@@ -56,9 +53,9 @@ export type GA4Result =
   | { status: "ok"; data: GA4Summary };
 
 /**
- * GA4 리포트 API는 방문자가 0명인 날짜의 행을 아예 반환하지 않는다.
- * "최근 7일" 범위(6daysAgo~today, GA4 속성 시간대인 KST 기준)의 날짜 목록을
- * YYYYMMDD 형식으로 미리 만들어두고, 응답에 없는 날짜는 0으로 채워 넣는다.
+ * 최근 `days`일의 KST 날짜를 `YYYYMMDD`로 만든다. GA4가 방문자 0인 날 행을 생략하므로,
+ * 이 목록으로 응답에 없는 날짜를 0으로 메워 그래프 공백을 없앤다.
+ * @param days - 오늘 포함 최근 일수
  */
 function getRecentKstDateStrings(days: number): string[] {
   const nowKst = new Date(Date.now() + 9 * 60 * 60 * 1000);
@@ -73,7 +70,10 @@ function getRecentKstDateStrings(days: number): string[] {
   return dates;
 }
 
-/** `getRecentKstDateStrings`와 같은 방식으로, 특정 시작일(YYYY-MM-DD)부터 오늘까지의 날짜 목록을 만든다. */
+/**
+ * 시작일부터 오늘(KST)까지의 날짜를 `YYYYMMDD`로 만든다. `getRecentKstDateStrings`의 임의 시작일 버전.
+ * @param startDateISO - `YYYY-MM-DD`
+ */
 function getKstDateStringsFrom(startDateISO: string): string[] {
   const [y, m, d] = startDateISO.split("-").map(Number);
   const startUtcMs = Date.UTC(y, m - 1, d);
@@ -92,11 +92,8 @@ function getKstDateStringsFrom(startDateISO: string): string[] {
   return dates;
 }
 
-/**
- * `src/lib/auth.ts`와 동일하게 Web Crypto(`crypto.subtle`)만 사용한다 —
- * Cloudflare Workers와 Node.js(라즈베리파이) 양쪽에서 동일하게 동작해야 하기 때문이다.
- * 서비스 계정 JWT 서명(RS256)에 Node 전용 `crypto`/`jsonwebtoken` 라이브러리를 쓰지 않는다.
- */
+// auth.ts와 같은 이유로 Web Crypto(crypto.subtle)만 사용한다. 서비스 계정 JWT 서명(RS256)에
+// node:crypto·jsonwebtoken을 쓰지 않아 두 런타임에서 동일하게 동작한다.
 
 function base64UrlEncode(data: string | ArrayBuffer): string {
   let base64: string;
@@ -142,6 +139,13 @@ function getConfig(): GA4Config | null {
   return { propertyId, clientEmail, privateKey: privateKeyRaw.replace(/\\n/g, "\n") };
 }
 
+/**
+ * 서비스 계정으로 GA4 읽기 전용 액세스 토큰을 발급받는다.
+ * RS256 JWT를 `crypto.subtle`로 직접 서명한 뒤 Google 토큰 엔드포인트와 교환한다.
+ * @param clientEmail - 서비스 계정 이메일 (JWT `iss`)
+ * @param privateKeyPem - PKCS#8 PEM 개인키
+ * @returns OAuth2 액세스 토큰
+ */
 async function getAccessToken(clientEmail: string, privateKeyPem: string): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
   const header = base64UrlEncode(JSON.stringify({ alg: "RS256", typ: "JWT" }));
@@ -215,9 +219,8 @@ async function batchRunReports(
 }
 
 /**
- * 관리자 통계 페이지용 GA4 요약 데이터.
- * 환경변수 미설정과 API 호출 실패를 구분해서 반환한다 — 관리자만 보는 화면이라
- * 실패 원인을 그대로 보여줘도 되고, 그래야 설정 문제인지 다른 문제인지 바로 알 수 있다.
+ * 관리자 통계 페이지용 GA4 요약(최근 7일 + 개시일 이후 누적).
+ * 환경변수 미설정(`unconfigured`)과 호출 실패(`error`)를 구분해 반환한다 — 관리자 전용 화면이라 원인을 그대로 노출한다.
  */
 export async function getGA4Summary(): Promise<GA4Result> {
   const config = getConfig();

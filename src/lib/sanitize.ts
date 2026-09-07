@@ -17,7 +17,10 @@ const FONT_FAMILY = [
   /^var\(--font-geist-mono\),\s*monospace$/,
 ];
 
-/** 에디터에 삽입되는 이미지는 우리 Supabase Storage 버킷에서 온 것만 허용한다 (임의 URL 임베드/추적픽셀 방지). */
+/**
+ * `img` src가 자사 Supabase Storage 공개 URL인지 검사한다 (외부 임베드·추적 픽셀 차단).
+ * @param src - 원본 HTML의 이미지 src
+ */
 function isAllowedImageSrc(src: string): boolean {
   const supabaseUrl = process.env.SUPABASE_URL;
   if (!supabaseUrl) return false;
@@ -68,6 +71,12 @@ function buildSanitizeOptions(): sanitizeHtml.IOptions {
   };
 }
 
+/**
+ * 리치 에디터 HTML을 저장 전에 정제한다. 태그·속성·인라인 스타일·스킴 화이트리스트를 적용하고,
+ * 자사 Storage 이미지가 아닌 `img`는 제거한다. 신뢰 주체(관리자)가 아니라 노출 대상(전체 방문자) 기준.
+ * @param html - 에디터가 만든 원본 HTML
+ * @returns 공개 페이지에서 그대로 렌더 가능한 정제된 HTML
+ */
 export function sanitizeNoticeContent(html: string): string {
   return sanitizeHtml(html, buildSanitizeOptions());
 }

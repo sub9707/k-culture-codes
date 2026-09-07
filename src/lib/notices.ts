@@ -6,7 +6,11 @@ import type { Notice, NoticeAttachment } from "@/types/notice";
 
 export type AttachmentInput = { file_name: string; file_url: string; file_size: number };
 
-/** 요청 본문의 attachments 배열을 검증/정제한다. 공지 생성(POST)·수정(PUT) 양쪽에서 공유. */
+/**
+ * 요청 본문의 `attachments`를 타입 가드로 걸러 개수 상한까지 자른다. 공지 생성·수정에서 공유.
+ * @param body - 파싱된 요청 JSON (형태 불명)
+ * @returns 유효한 첨부 입력만 담은 배열 (최대 `MAX_ATTACHMENTS_PER_NOTICE`개)
+ */
 export function parseAttachments(body: unknown): AttachmentInput[] {
   const raw = (body as { attachments?: unknown })?.attachments;
   if (!Array.isArray(raw)) return [];
@@ -24,8 +28,9 @@ export function parseAttachments(body: unknown): AttachmentInput[] {
 }
 
 /**
- * 공지사항 목록 조회. D1 환경변수가 없거나 API 호출이 실패해도 페이지 빌드/렌더링이
- * 죽지 않도록 빈 배열로 안전하게 폴백한다 (배포 환경변수 미설정, 일시적 D1 장애 등).
+ * 공지사항 목록을 첨부와 함께 조회한다.
+ * D1 장애·환경변수 누락 시 빈 배열로 폴백해 페이지 렌더가 죽지 않게 한다.
+ * @returns 최신순(고정글 우선) 공지 배열
  */
 export async function getNotices(): Promise<Notice[]> {
   try {
@@ -48,10 +53,12 @@ export async function getNotices(): Promise<Notice[]> {
   }
 }
 
+// d1Query는 POST라 Next의 fetch 메모이제이션(GET 전용)이 안 걸린다. React cache()로 감싸
+// generateMetadata와 페이지 컴포넌트가 같은 요청에서 중복 조회하지 않게 한다.
 /**
- * 공지사항 상세 조회. 존재하지 않거나 D1 조회에 실패하면 null을 반환한다 (호출부에서 notFound() 처리).
- * `d1Query`가 POST 요청이라 Next의 fetch 요청 메모이제이션(GET 전용)이 적용되지 않으므로,
- * generateMetadata와 페이지 컴포넌트가 같은 요청 안에서 중복 호출하지 않도록 React cache()로 감싼다.
+ * 공지사항 상세를 첨부와 함께 조회한다.
+ * @param id - 공지 ID
+ * @returns 공지, 없거나 조회 실패 시 `null` (호출부에서 `notFound()` 처리)
  */
 export const getNoticeById = cache(async (id: number): Promise<Notice | null> => {
   try {

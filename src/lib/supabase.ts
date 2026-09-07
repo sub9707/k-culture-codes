@@ -22,6 +22,11 @@ function getSupabaseAdmin() {
   });
 }
 
+/**
+ * 서비스 롤 키로 Storage 버킷에 파일을 올린다 (덮어쓰기 없음). 서버 전용.
+ * @param path - 버킷 내부 경로 (예: `images/<uuid>.png`)
+ * @returns 업로드된 객체의 공개 URL
+ */
 export async function uploadToStorage(
   path: string,
   file: File,
@@ -39,6 +44,10 @@ export async function uploadToStorage(
   return data.publicUrl;
 }
 
+/**
+ * Storage 객체를 삭제한다. 공지 삭제·수정 시 첨부 정리에 사용.
+ * @param path - 버킷 내부 경로
+ */
 export async function deleteFromStorage(path: string): Promise<void> {
   const supabase = getSupabaseAdmin();
   const { error } = await supabase.storage.from(STORAGE_BUCKET).remove([path]);
@@ -48,7 +57,11 @@ export async function deleteFromStorage(path: string): Promise<void> {
   }
 }
 
-/** Storage public URL에서 버킷 내부 경로만 추출한다 (삭제 시 사용). */
+/**
+ * 공개 URL에서 버킷 내부 경로만 되돌린다 (`deleteFromStorage` 입력용).
+ * @param publicUrl - `getPublicUrl`이 준 URL
+ * @returns 버킷 경로, 이 버킷 URL이 아니면 `null`
+ */
 export function storagePathFromPublicUrl(publicUrl: string): string | null {
   const marker = `/storage/v1/object/public/${STORAGE_BUCKET}/`;
   const index = publicUrl.indexOf(marker);
