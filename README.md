@@ -1,104 +1,102 @@
-# 파주 K-컬처 페스티벌 핵심 코드
+# 2026 파주 K-컬처 페스티벌 공식 홈페이지 (핵심 코드)
 
-![alt text](OG-image.jpg)
+> 축제 안내 페이지와, 기관 담당자가 공지와 팝업을 관리하는 관리자 페이지
 
-2026년 9월 12일에 열리는 파주 K-컬처 페스티벌 공식 홈페이지입니다.
+![메인 화면](screenshots/01-main.webp)
 
-축제 안내 페이지와, 공공기관 담당자가 공지·콘텐츠를 관리하는 관리자 페이지로 이뤄져 있습니다.
+## 1. 개요
 
-Next.js 16으로 제작하였습니다.
+| 항목 | 내용 |
+|---|---|
+| 기간 | 2026.07 ~ 08 (약 1개월), 행사 9월 12일 |
+| 주최, 주관 | 경기도, 경기도평생교육진흥원 / 경기미래교육 파주캠퍼스 |
+| 참여 | 개발 1명 |
+| 담당 | 프론트엔드, 백엔드, 배포 |
+| 기술 | Next.js 16, React 19, TypeScript, TipTap, Cloudflare Workers, D1, Supabase Storage |
+| 링크 | [kculturepaju.com](https://kculturepaju.com), [상세 설명](https://subdevpi.mywire.org/portfolio/2026-파주-K-컬처-페스티벌) |
 
-<br>
+### 이 저장소에 대해
 
-## 레포 설명
+원본은 외주 프로젝트라 조직 계정에 비공개로 있습니다. 그래서 로그인, 데이터 읽기와 쓰기, 보안 처리 쪽 파일만 골라 원본과 같은 경로로 옮겨 두었습니다. 화면(페이지, 컴포넌트, CSS, 정적 데이터)은 빠져 있어 이 저장소만으로는 실행되지 않습니다. 코드는 원본 그대로이고 주석만 읽기 쉽게 다듬었습니다.
 
-- **원본은 진행 중인 외주 프로젝트라 조직(Organization) 계정에 private으로 있습니다.**
+## 2. 화면
 
-따라서 핵심 로직 코드만 골라 같은 경로 구조로 해당 레포에 옮겨 두었습니다.
+| 무대 프로그램 | 체험 프로그램 |
+|---|---|
+| <img src="screenshots/02-stage.webp" width="100%"> | <img src="screenshots/03-experience.webp" width="100%"> |
+| 출연진 카드, 장르 라벨과 공연 구분 배지 | 32개 프로그램 이름 검색, 정렬 |
 
-- 화면(페이지·컴포넌트·CSS·정적 데이터)은 제외하고 두 배포 환경에 맞춘 사항들, 로그인, 데이터 읽기·쓰기, 보안 처리 쪽 파일만 남겼습니다.
+| 오시는 길 |
+|---|
+| <img src="screenshots/04-directions.webp" width="100%"> |
+| 출발지별 버스, 지하철 경로와 지도 앱 연결, 셔틀버스 안내 |
 
-- 코드는 원본 그대로이며, 주석만 읽기 쉽게 다듬었습니다.
+## 3. 주요 기능
 
-<br>
+- 행사 안내: 메인, 무대 프로그램, 체험 프로그램, 오시는 길
+- 공지사항: 관리자가 TipTap 에디터로 작성, 이미지와 첨부파일 업로드
+- 팝업: 관리자가 노출 기간을 정해 메인에 띄우고, 방문자는 "7일간 보지 않기"로 닫음
+- 관리자: 공지와 팝업 관리, GA4 방문 통계
 
-## 기술 스택
+## 4. 구성
 
-- Next.js 16.3 (App Router, 서버 컴포넌트, Route Handler), React 19
+![시스템 구성](screenshots/architecture.webp)
 
-- 배포: 클라우드는 `@opennextjs/cloudflare`로 Cloudflare Workers, 검수용은 라즈베리파이에서 `next start` + PM2
+```
+src/
+├── app/
+│   ├── admin/(protected)/layout.tsx       관리자 페이지 공통 세션 확인
+│   └── api/admin/
+│       ├── auth/login/route.ts            로그인, 세션 쿠키 발급
+│       └── notices/route.ts               공지 저장 (본문 필터링 후 저장)
+├── lib/
+│   ├── auth.ts                            비밀번호 해싱, 세션 서명과 검증, requireAdmin()
+│   ├── d1.ts                              D1 REST API 호출
+│   └── sanitize.ts                        공지 HTML 허용 목록 필터
+└── constants/media.ts                     업로드 용량, 개수, 허용 확장자
+```
 
-- 데이터: Cloudflare D1(SQLite), 이미지·첨부는 Supabase Storage
+운영은 Cloudflare Workers, 기관 담당자 확인용 개발 브랜치는 홈서버(라즈베리파이, `next start` + PM2)에 같은 코드로 올렸습니다.
 
-- admin 로그인: 외부 라이브러리 없이 직접 만든 서명된 세션 쿠키
+## 5. 기술 선택
 
-<br>
+| 기술 | 고른 이유 |
+|---|---|
+| Cloudflare Workers | 이전 프로젝트는 Vercel Pro(월 20달러 정액)로 운영했는데, 사전 신청 기간과 행사 당일 말고는 방문이 거의 없는 사이트라 쓴 만큼만 비용을 내는 Workers를 골랐습니다. 행사 기간 한 달만 유료 플랜으로 올리고 이후 무료 플랜으로 내렸습니다. |
+| Web Crypto (PBKDF2, HMAC) | Workers와 라즈베리파이(Node.js) 양쪽에서 같은 코드가 돌아야 해서, 한쪽에서만 동작하는 `bcrypt` 대신 두 곳 모두에 있는 표준 암호화 API를 썼습니다. |
+| D1 REST API | Workers 전용 연결 방식은 라즈베리파이에서 쓸 수 없어서, 두 환경에서 똑같이 동작하는 REST API로 접근했습니다. |
 
----
+## 6. 구현하며 고려한 점
 
-<br>
+### 6-1. Workers 배포 오류
 
-### 1. 같은 코드를 개발 환경 두 곳(PM2, Cloudflare Workers) 동시에 동작하도록 목표를 잡았습니다.
+- 상황: Next.js 16의 `proxy.ts`(구 `middleware.ts`)는 항상 Node.js 런타임으로 도는데, 당시 Cloudflare 어댑터(`@opennextjs/cloudflare` 1.20.2)가 이를 지원하지 않아 보호된 경로마다 오류가 났습니다.
+- 처리: `proxy.ts`를 없애고, 관리자 레이아웃과 API에서 세션을 직접 확인하게 바꿨습니다. 비밀번호 해싱(PBKDF2)은 로그인할 때 한 번만 하고, 요청마다 하는 세션 확인은 HMAC 서명 검증으로 가볍게 처리했습니다.
+- 단점: 새 페이지나 API를 추가할 때 세션 확인을 빠뜨리지 않도록 신경 써야 합니다.
 
-운영용 클라우드(Cloudflare Workers)와 검수용 라즈베리파이(Node.js)에 **똑같은 코드**를 올려서 돌립니다.
+자세한 과정은 블로그에 정리했습니다. [Cloudflare Workers, K-컬처 페스티벌 배포기](https://subdevpi.mywire.org/posts/DevOps/Cloudflare-Workers-%E2%80%94-K-%EC%BB%AC%EC%B2%98-%ED%8E%98%EC%8A%A4%ED%8B%B0%EB%B2%8C-%EB%B0%B0%ED%8F%AC%EA%B8%B0)
 
-두 곳 다 되는 기능만 써야했기에, 한쪽에서만 동작하는 라이브러리(예: `bcrypt`) 대신 브라우저에도 들어 있는 표준 암호화 기능(Web Crypto)으로 구현했습니다.
+### 6-2. 공지 본문 필터링
 
-<br>
+- 상황: 공지는 관리자가 쓴 HTML을 방문자 화면에 그대로 그립니다. 다른 곳에서 복사해 붙인 내용에 스크립트가 섞이면 모든 방문자의 브라우저에서 실행될 수 있습니다.
+- 처리: 저장할 때 허용한 태그, 속성, 인라인 스타일만 남기고 나머지는 지웠습니다. 링크는 `http`, `https`, `mailto`만 허용하고(`javascript:` 차단), 이미지 주소는 사용 중인 저장소 도메인만 받습니다.
 
-| 파일 | 용도 |
-| --- | --- |
-| [`src/lib/auth.ts`](src/lib/auth.ts) | 비밀번호 해싱(PBKDF2), 세션 토큰 서명·검증(HMAC), 타이밍 공격을 막는 문자열 비교. 무거운 해싱은 로그인할 때 한 번만 하고, 매 요청 검증은 가벼운 서명 확인으로 끝냄 |
+### 6-3. 검색 노출과 이미지 경량화
 
-<br>
+- 11개 페이지에 제목, 설명, 대표 주소(canonical), 공유 미리보기(Open Graph)를 빠짐없이 넣기 위해 공통 값은 상수로 모으고, 페이지에서는 제목, 설명, 경로만 넘기는 함수를 만들었습니다.
+- 메인에는 행사 날짜와 장소가 검색 결과에 보이도록 JSON-LD를 넣었고, sitemap은 요청 시점에 공지 목록까지 읽어 만들었습니다.
+- 메인 배경과 패턴 이미지를 압축해 11.9MB에서 1.7MB로 줄였습니다.
 
----
+## 7. 결과
 
-<br>
+- 2026.08 배포 후 행사(9월 12일)까지 운영했습니다.
+- 메인 이미지 용량 11.9MB에서 1.7MB로 감소
+- Search Console 구조화 데이터 검사에서 필수 항목 오류 0건
 
-### 2. 로그인 검사를 페이지마다 수행
+## 8. 실행 방법
 
-한 곳에서 로그인 여부를 몰아서 걸러내는 파일이 `proxy.ts`(구 `middleware.ts`)입니다.
+이 저장소는 핵심 파일만 옮긴 것이라 단독으로 실행되지 않습니다. 코드를 읽는 순서는 `src/lib/auth.ts` → `src/app/api/admin/auth/login/route.ts` → `src/app/admin/(protected)/layout.tsx` → `src/lib/sanitize.ts`를 추천합니다.
 
-그러나 Next.js 16에서 `proxy.ts`가 Node.js 런타임에서만 돌도록 바뀌었고, 현재 배포 어댑터
-(`@opennextjs/cloudflare`)가 아직 이를 지원하지 않아 보호된 경로마다 에러가 났습니다.
+## 9. 회고
 
-> 관련된 과정은 블로그에 따로 정리했습니다 → [Cloudflare Workers — K-컬처 페스티벌 배포기](https://subdevpi.mywire.org/posts/DevOps/Cloudflare-Workers-%E2%80%94-K-%EC%BB%AC%EC%B2%98-%ED%8E%98%EC%8A%A4%ED%8B%B0%EB%B2%8C-%EB%B0%B0%ED%8F%AC%EA%B8%B0)
-
-그래서 `proxy.ts` 방식을 포기하고(Vercel docs에서도 middleware나 proxy에서 인증 게이트로 활용하는 것을 지양하라는 권고지침이 있습니다), 로그인이 필요한 진입점에서 세션 검사를 직접 호출했습니다.
-
-새 페이지를 추가할 때 검사를 빠뜨리지 않도록 신경써야 하는 단점이 있습니다.
-
-<br>
-
-| 파일 | 하는 일 |
-| --- | --- |
-| [`src/app/admin/(protected)/layout.tsx`](src/app/admin/(protected)/layout.tsx) | 관리자 페이지 공통 레이아웃에서 세션을 확인하고, 없으면 로그인 화면으로 보낸다. |
-| [`src/app/api/admin/auth/login/route.ts`](src/app/api/admin/auth/login/route.ts) | 로그인 처리. 비밀번호를 확인하고 세션 토큰을 만들어 `httpOnly` 쿠키로 심는다. |
-| `requireAdmin()` (in [`src/lib/auth.ts`](src/lib/auth.ts)) | API용 로그인 가드. 로그인 안 됐으면 그대로 돌려보내면 되는 401 응답을 반환한다. |
-
-<br>
-
----
-
-<br>
-
-### 3. 저장 전 공지 본문 정제
-
-공지 글은 관리자가 WYSIWYG 에디터를 통해 서식 있는 HTML로 쓰고, 방문자 화면에는 그 HTML이 그대로 그려집니다.
-
-관리자만 쓰는 에디터라도 다른 곳에서 복사해 붙이면 악성 스크립트나 추적용 이미지가
-섞일 수 있고, 글을 보는 모든 방문자 브라우저에서 실행될 위험이 있습니다.
-
-따라서 저장 시점에 허용한 태그, 속성만 남기고 나머지는 전부 지우게 정제하는 과정을 추가했습니다.
-
-<br>
-
-| 파일 | 하는 일 |
-| --- | --- |
-| [`src/lib/sanitize.ts`](src/lib/sanitize.ts) | 허용 태그, 속성, 스타일 목록을 정해 그 외에는 제거. 링크는 `http`/`https`/`mailto`만 허용(`javascript:` 차단), 이미지는 해당 저장소 주소일 때만 통과. |
-| [`src/app/api/admin/notices/route.ts`](src/app/api/admin/notices/route.ts) | 공지 저장 시 본문을 청소해 넣고, 공개 페이지와 관리자 목록 캐시를 갱신한다. |
-
-<br>
-
-지원 파일: [`src/constants/media.ts`](src/constants/media.ts) (이미지·첨부 용량과 개수, 허용 확장자), [`src/types/notice.ts`](src/types/notice.ts) (공지 데이터 타입).
+Vercel에서는 신경 쓰지 않던 런타임 차이를 처음으로 직접 겪은 프로젝트였습니다. 대안을 고를 때마다 "두 배포 환경에서 모두 도는가"를 기준으로 삼았고, 그 덕분에 운영과 확인용 서버에 같은 코드를 그대로 올릴 수 있었습니다.
